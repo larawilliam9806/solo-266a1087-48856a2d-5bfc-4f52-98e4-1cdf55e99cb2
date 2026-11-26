@@ -1,0 +1,13 @@
+{
+  "routing_tables": {
+    "A": {"routes": {"10.2.0.0/25": "C", "10.2.0.128/25": "D"}},
+    "B": {"routes": {"10.1.0.0/25": "C", "10.1.0.128/25": "D"}},
+    "C": {"routes": {"10.2.0.0/24": "B", "10.1.0.0/24": "A"}},
+    "D": {"routes": {"10.2.0.0/24": "B", "10.1.0.0/24": "A"}}
+  },
+  "topology": {"A": ["C", "D"], "B": ["C", "D"], "C": ["A", "B"], "D": ["A", "B"]},
+  "side_a": {"access_router": "A", "connected_prefix": "10.1.0.0/24"},
+  "side_b": {"access_router": "B", "connected_prefix": "10.2.0.0/24"},
+  "existing_collectors": [],
+  "candidate_mirror_routers": ["C", "D"]
+}

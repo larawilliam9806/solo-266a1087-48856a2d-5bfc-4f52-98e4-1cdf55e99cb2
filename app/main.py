@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from .models import MAX_BATCH_SIZE, MAX_DEVICES, PlanRequest
+from .mirror import MAX_MIRROR_ROUTERS, MirrorError, evaluate
+from .mirror_models import MirrorRequest
 from .planner import PlanError, solve
 
 app = FastAPI(
@@ -31,6 +33,11 @@ def constraints() -> dict:
         "max_batch_size": MAX_BATCH_SIZE,
         "switch_granularity": "per-device whole-table atomic switch",
         "verification": "longest-prefix-match over routing equivalence classes (no per-address enumeration)",
+        "mirror_max_routers": MAX_MIRROR_ROUTERS,
+        "mirror_verification": (
+            "hop-by-hop LPM with direct-adjacency check; address-pair counting over "
+            "routing equivalence classes (no per-address enumeration, no prefix-segment pairing)"
+        ),
     }
 
 
@@ -39,6 +46,20 @@ def plan(req: PlanRequest) -> JSONResponse:
     try:
         result = solve(req)
     except PlanError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={"status": "error", "message": str(exc)},
+            media_type="application/json; charset=utf-8",
+        )
+    return JSONResponse(content=result, media_type="application/json; charset=utf-8")
+
+
+@app.post("/mirror/evaluate")
+def mirror_evaluate(req: MirrorRequest) -> JSONResponse:
+    """流量镜像选点：返回新增双向会话覆盖最多的候选路由器与精确地址对数。"""
+    try:
+        result = evaluate(req)
+    except MirrorError as exc:
         return JSONResponse(
             status_code=400,
             content={"status": "error", "message": str(exc)},
